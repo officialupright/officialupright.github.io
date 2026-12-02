@@ -41,11 +41,13 @@ const lines = [
   { cmd: "echo $MOTTO", out: "Detect early. Respond fast. Document everything." },
 ];
 
-const term = document.getElementById("terminal-body");
 const PROMPT = '<span class="prompt">┌──(ifeanyi㉿soc)-[~]\n└─$ </span>';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function typeTerminal() {
-  for (const line of lines) {
+// Types the lines into a terminal. stop() lets the intro be skipped mid-typing.
+async function typeTerminal(term, script, stop = () => false) {
+  for (const line of script) {
+    if (stop()) return;
     const block = document.createElement("div");
     block.innerHTML = PROMPT;
     const cmdSpan = document.createElement("span");
@@ -54,6 +56,7 @@ async function typeTerminal() {
     block.append(cmdSpan, cursor);
     term.appendChild(block);
     for (const c of line.cmd) {
+      if (stop()) return;
       cmdSpan.textContent += c;
       await sleep(45 + Math.random() * 60);
     }
@@ -69,8 +72,40 @@ async function typeTerminal() {
   end.innerHTML = PROMPT + '<span class="cursor">&nbsp;</span>';
   term.appendChild(end);
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-typeTerminal();
+
+// Fills a terminal instantly (no typing animation)
+function renderTerminal(term, script) {
+  term.innerHTML = script.map((l) => PROMPT + l.cmd + '<div class="out">' + l.out + "\n\n</div>").join("") +
+    PROMPT + '<span class="cursor">&nbsp;</span>';
+}
+
+const heroTerm = document.getElementById("terminal-body");
+const intro = document.getElementById("intro");
+const showIntro = !!intro && document.documentElement.classList.contains("intro-active");
+
+if (showIntro) {
+  // Intro: terminal types full-screen first, then fades out to reveal the page
+  renderTerminal(heroTerm, lines);
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    intro.classList.add("done");
+    document.documentElement.classList.remove("intro-active");
+    try { sessionStorage.setItem("introSeen", "1"); } catch (e) {}
+    setTimeout(() => intro.remove(), 700);
+  };
+  document.getElementById("intro-skip").addEventListener("click", finish);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" || e.key === "Enter") finish(); });
+  const bootScript = lines.concat([{ cmd: "./launch_portfolio.sh", out: '<span class="hl">[ok]</span> loading portfolio...' }]);
+  typeTerminal(document.getElementById("intro-body"), bootScript, () => finished)
+    .then(() => sleep(700))
+    .then(finish);
+} else {
+  if (intro) intro.remove();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) renderTerminal(heroTerm, lines);
+  else typeTerminal(heroTerm, lines);
+}
 
 // ---------- Scroll reveal ----------
 const revealEls = document.querySelectorAll(".section, .card, .project, .stat, .cert, .job");
