@@ -1,3 +1,18 @@
+/* ---------- INTRO (terminal boot screen) ---------- */
+.intro {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
+  padding: 6vw; background: var(--bg);
+  transition: opacity .6s, visibility .6s;
+}
+.intro .terminal { width: min(680px, 100%); }
+.intro .terminal-body { min-height: 380px; }
+.intro.done { opacity: 0; visibility: hidden; pointer-events: none; }
+.no-intro .intro { display: none; }
+.intro-active body { overflow: hidden; }
+.intro-skip { font-family: var(--mono); font-size: .8rem; background: none; border: 1px solid var(--border); color: var(--muted); padding: .45rem 1rem; border-radius: 3px; cursor: pointer; }
+.intro-skip:hover { color: var(--green); border-color: var(--green); }
+
 :root {
   --bg: #05080a;
   --panel: rgba(12, 20, 18, 0.85);
